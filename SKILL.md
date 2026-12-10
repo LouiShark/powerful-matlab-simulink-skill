@@ -1,63 +1,75 @@
 ---
-name: simulink-modeling-modes
-description: Build and verify Simulink models in one of three delivery modes (code, native blocks, paper-style block diagram), then prove the variants agree. Use when asked to build, rebuild, review or "draw" a Simulink model, a system behavioral model (ADC, PLL, control loop), or to read/edit a model through MathWorks' Simulink Agentic Toolkit (MCP model tools). 用 Simulink 搭行为模型、按论文图搭、用原生积木搭、审查模型、或通过 MCP 模型工具读写模型时使用。
+name: simulink-ic-modeling
+description: Model integrated-circuit systems in Simulink (ADC of any architecture, PLL/VCO/DLL, amplifiers and OTAs, LDO and power loops, time-domain converters, control loops) and prove the model is right. Covers deciding whether to use Simulink at all, choosing a delivery mode (code / native blocks / paper-style diagram), the read-edit-readback-simulate loop with the Simulink Agentic Toolkit (MCP model tools), per-circuit modeling playbooks, acceptance design (negative controls, analytic predictions, boundary neighbors, step-size halving), and debugging. Use when asked to build, review, debug or validate a Simulink behavioral model of a circuit. 用 Simulink 给 IC 电路或系统建行为模型、按论文图搭、用原生积木搭、评审或排查模型时使用。
 ---
 
-# Simulink 建模模式
+# Simulink IC 建模
 
-用户想怎么查看模型，就用对应的方式搭；换了画法，验收不变。
+目标：搭出的行为模型能回答一个具体的设计问题，并且有证据说明它没搭错。
 
-## 1. 先选模式
+## 1. 先判断要不要用 Simulink
 
-| 模式 | 何时使用 | 交付形态 |
-| --- | --- | --- |
-| code（默认） | 用户没提出要亲自核对或审查模型 | 复用已有基建，用 MATLAB Function 等代码表达算法和状态，优先快速搭建、仿真、验证 |
-| native | 用户明确说「用原生器件搭」或要求用原生库块展开 | 用库块、连线和子系统呈现时序、状态和反馈。脚本可辅助搭建，SLX 要能独立运行 |
-| paper | 用户说「方便我审查」「论文格式」「按图搭」，或有同类结构审查需求 | 顶层照论文框图展开主要信号路径、反馈、时序和交接，单个功能块可双击查看。优先复用工具箱和 Discrete 库已有模块，保留审查需要的观察点 |
+- **适合先用 Simulink**：结论取决于模块之间的交互、采样与多相时钟、状态对齐、环路动态或系统误差预算。挑最关键的一条信号链先验证。
+- **先用解析式或小脚本**：解析式已经能回答架构问题时，先写出可核对的预测。
+- **走晶体管级仿真**：问题在器件偏置、晶体管噪声、目标工艺或寄生上。
+- 已经有可运行的行为模型时，从该模型要验证的工况开始，不重搭。
 
-- 用户直接点名哪一种，就交哪一种。
-- 拿不准时用 code，并说明可以再出另外两种。
+## 2. 开工前定五件事
 
-## 2. 搭建顺序：读模型、改一层、读回、仿真
+1. 要回答的一个问题（带数值的判据更好）。
+2. 最小模型：只保留能改变这个答案的状态和路径。
+3. 接口、时钟、单位、假设。哪些是论文或规格给的，哪些是你推断的，哪些未知，分开写。
+4. 一个验收量。
+5. 一个**会失败的工况**。搭完能被它拦住，验收才算数。
 
-用 Simulink Agentic Toolkit（MCP 模型工具）时按这个顺序。先核对本机实际发现了哪些工具，工具集随 Toolkit 版本不同。
+## 3. 选交付模式
 
-1. **确认会话**。先调用 MATLAB 查版本和 Simulink 许可，再调一次模型级工具。
-2. **先读**。`model_overview` 看层级和接口，`model_read` 核对块、端口方向和信号来源，`model_query_params` 读求解器、仿真时间和记录设置。按模型名和作用域定位后再编辑。
-3. **改一层**。固定输入、反馈符号、参数和测量口，用 `model_edit` 操作。新模型先读空作用域，按块引用接线，保存可重放的编辑记录。
-4. **读回**。重新读拓扑和配置，确认和你想改的一致。`model_check` 能查出悬空端口，`model_read_diagnostics` 能返回报错的块路径和下层原因。
-5. **仿真和判定**。用 `Simulink.SimulationInput` 指定求解条件，按信号名取原始波形，按事先约定的定义算指标，再用解析预测或已知工况交叉检查。
+| 模式 | 何时用 |
+| --- | --- |
+| code（默认） | 用户没提出要亲自核对模型。用 MATLAB Function 表达算法和状态，最快 |
+| native | 用户明确要求用原生库块展开 |
+| paper | 用户要「方便审查」「论文格式」「按图搭」 |
 
-## 3. 换画法不换验收
+用户点名哪种就交哪种。细则见 [references/delivery-modes.md](references/delivery-modes.md)。
 
-同一个架构做多个版本时：
+## 4. 搭建循环
 
-- 三版共用同一套激励、输出字段和验收断言。
-- 每一版都从**各自保存的 SLX 重新加载**再仿真，不拿搭建时的内存状态当结果。
-- 逐拍核对复位、状态和帧 ID，再核对重构输出。
-- 原始结果文件逐版算哈希对比。哈希相同才说「三版一致」。
-- 修改模型后重跑，原始数据和指标应逐项一致；只加图面注释不应改变任何数值。
+读模型 → 改一层 → 读回 → 仿真 → 判定。每一步的工具、护栏和常见坑见 [references/toolkit-workflow.md](references/toolkit-workflow.md)。没装 Toolkit 时同样适用，用 MATLAB 脚本完成对应动作。
 
-## 4. 验收怎么设计
+## 5. 按电路类型建模
 
-- 搭之前先定接口、时钟、单位、假设，和**一个会失败的工况**。能被故意构造的错误拦住，断言才算数。
-- 先写解析预测，再看仿真。预测和仿真的差距要小于事先写下的容差。
-- **跨帧重构**：分别记录粗码帧 ID、细码帧 ID、复位相位和保持残差。用「相邻同值」和「跳变」两种输入各跑一次，并故意错接一帧。相邻同值时数值可能碰巧完全正确，必须按两路 ID 判错，不能只看幅度。
-- **限幅与饱和**：同时记录限幅前指令、执行器输出和积分器状态。只看输出波形会漏掉「执行器受限时积分还在涨」，也会把第一次短暂进入 ±2% 带误当成稳定。调节时间取**最后一次**从带外进入的时刻。
-- **步长检查**：最大步长减半后重跑，关键指标变化应远小于容差。
-- 判定要分开说：行为模型验的是离散状态、理想量化和算法，不含热噪声、有限建立、开关瞬态。别把行为模型的指标和芯片实测直接比。
+打开 [references/ic-model-playbook.md](references/ic-model-playbook.md) 里对应的一节：
 
-## 5. 已验证的坑
+| 对象 | 小节 |
+| --- | --- |
+| SAR、流水线、增量 ΔΣ、连续时间 ΔΣ 等 ADC | 数据转换器 |
+| PLL、VCO、注入锁定 | 锁相环与振荡器 |
+| OTA、运放、采样保持 | 放大器与采样 |
+| TDC、DLL、V2T 等时间域电路 | 时间域与事件模型 |
+| 反馈控制、LDO、DC-DC | 控制环与限幅 |
 
-- `model_scan` 是离线搜磁盘上的参数名，`model_resolve_params` 是模型加载后解析工作区变量，两者解决不同问题。
-- `model_test` 的 Gherkin 断言标签要用单个名称（如 `NominalCommand`）；调用参数里的模型名要和文件头的 `model` 逐字一致。先用草稿模式验证接口和断言，再跑完整模式，并留一个有意失败的用例证明断言真能拦住错误。
-- 连接已有 MATLAB 会话（`existing` 模式）依赖 Toolkit 和 MCP Server 版本，旧版二进制可能拒绝同时传入 `--matlab-session-mode=existing` 和 `--initial-working-folder`。连不上时先用 `new` 会话。
-- 新建模型后对每个块确认所有普通输入输出端口都有连线，再仿真。
-- 每次测试用新的输出目录，避免旧结果混进来。
+## 6. 验收
 
-## 6. 交付时要说明
+清单见 [references/verification-checklist.md](references/verification-checklist.md)。最低要求：
+
+- 一个负对照（故意搭错应当失败）和一个正对照（已知误差应当被检出）。
+- 解析预测先于仿真，差距小于事先写下的容差。
+- 关键指标在最大步长减半后基本不变。
+- 同一个公式写在模型和验证器里，只能证明转录一致，不是独立验证，要如实写。
+- 占位参数得到的结论写成条件句，不要写成电路发现。
+
+## 7. 出问题时
+
+先用信号记录定位哪些块、哪段时间不对，再用命令行调试器逐方法跟踪。见 [references/debugging.md](references/debugging.md)。
+
+## 8. 交付时说明
 
 - 用了哪种模式、为什么。
-- 跑了哪些工况，哪些是故意构造的失败工况，结果如何。
-- 验证所用的 MATLAB 和 Toolkit 版本，没验过的版本要写明。
-- 没有做独立评审时如实写明；同一会话里换个角色不算独立评审。
+- 跑了哪些工况，哪些是故意失败的，结果如何。
+- 模型表达了什么、没表达什么（噪声、有限建立、开关瞬态、PVT、寄生等）。
+- 验证用的 MATLAB 与 Toolkit 版本；没验过的版本写明。
+- 没有独立评审时如实写明；同一会话里换个角色不算独立。
+
+## 致谢
+
+建模循环中的工程规范参考了 MathWorks 的 Simulink Agentic Toolkit skill，见 [NOTICE.md](NOTICE.md)。
