@@ -32,6 +32,8 @@ description: Model integrated-circuit systems in Simulink (ADC of any architectu
 
 用户点名哪种就交哪种。细则见 [references/delivery-modes.md](references/delivery-modes.md)。
 
+模型要给人看（尤其是 paper 模式）时，搭完按 [references/layout-and-wiring.md](references/layout-and-wiring.md) 规整布局和连线，并导出图检查。
+
 ## 4. 搭建循环
 
 读模型 → 改一层 → 读回 → 仿真 → 判定。每一步的工具、护栏和常见坑见 [references/toolkit-workflow.md](references/toolkit-workflow.md)。没装 Toolkit 时同样适用，用 MATLAB 脚本完成对应动作。

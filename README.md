@@ -1,5 +1,7 @@
 # powerful-matlab-simulink-skill
 
+![skill 文件结构](assets/filetree.png)
+
 给 AI 编程助手用的 Simulink 建模 skill，面向 IC 设计的各类模型：ADC、PLL/VCO、放大器、时间域电路、控制环。装上就能用，帮你把 Simulink 建模的活干得更稳。适用于 Claude Code 和其他能加载 `SKILL.md` 的 agent。
 
 A skill for AI coding agents that builds and verifies Simulink behavioral models of integrated circuits (data converters, PLL/VCO, amplifiers, time-domain circuits, control loops), with per-circuit playbooks, an acceptance checklist, and Simulink Agentic Toolkit workflow notes. MIT.
@@ -12,6 +14,7 @@ AI 搭 Simulink 模型，常见的问题有三类：搭完不知道对不对，�
 - **按电路类型给做法**：流水线 ADC 怎么抓帧错配，PLL 怎么校准 VCO 噪声，OTA 为什么只看相位裕度会漏判，时间域电路怎么写纯算术参考，PI 限幅为什么要同时看积分器状态。
 - **搭建循环**：读模型、改一层、读回、仿真、判定。含 Simulink Agentic Toolkit 的护栏和常见坑。
 - **三种交付模式**：代码版、原生积木版、论文框图版，由你想怎么看模型来定。
+- **布局与连线**：信号从左到右、反馈从下方绕回、智能走线、整层排布，以及出图后的检查表。
 - **验收清单**：负对照、解析预测、步长减半、边界邻点，以及被评审推翻的结论要怎么撤回。
 - **调试**：先用信号记录定位，再用 `sldebug` 逐方法跟踪。
 
@@ -20,6 +23,7 @@ AI 搭 Simulink 模型，常见的问题有三类：搭完不知道对不对，�
 ```text
 SKILL.md                              入口：流程与选型
 references/delivery-modes.md          三种交付模式
+references/layout-and-wiring.md       布局与连线整齐度
 references/toolkit-workflow.md        Toolkit 搭建与仿真循环、护栏
 references/ic-model-playbook.md       按电路类型的建模做法
 references/verification-checklist.md  验收清单
