@@ -41,6 +41,12 @@ git clone https://github.com/LouiShark/powerful-matlab-simulink-skill "$HOME/.cl
 
 然后直接说「用 Simulink 给这个 PLL 建个行为模型」「按论文图搭」「帮我查这个模型为什么在某一拍状态被清零」之类的话。
 
+## 布局实测
+
+同一个故意摆乱的 PI 闭环，三种处理方式对比。整层排布加走线后，交叉从 12 降到 0，线长从 4750 降到 1192，仿真输出不变。只用 `routeLine` 反而更乱，详见 [references/layout-and-wiring.md](references/layout-and-wiring.md)。
+
+![布局对比](assets/layout-compare.png)
+
 ## 已知边界
 
 - 读–改–读回那套流程依赖官方 [Simulink Agentic Toolkit](https://github.com/matlab/simulink-agentic-toolkit)。没装时，其余规则仍可用，动作用 MATLAB 脚本完成。
