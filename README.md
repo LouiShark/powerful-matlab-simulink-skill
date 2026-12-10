@@ -43,7 +43,9 @@ git clone https://github.com/LouiShark/powerful-matlab-simulink-skill "$HOME/.cl
 
 ## 布局实测
 
-同一个故意摆乱的 PI 闭环，三种处理方式对比。整层排布加走线后，交叉从 12 降到 0，线长从 4750 降到 1192，仿真输出不变。只用 `routeLine` 反而更乱，详见 [references/layout-and-wiring.md](references/layout-and-wiring.md)。
+下图是故意摆乱的 PI 闭环的三种处理对比：整层排布加走线后，交叉从 12 降到 0，线长从 4750 降到 1192，仿真输出不变；只用 `routeLine` 反而更乱。
+
+注意，这只适用于简单的新建模型。在复杂的 ADC 模型上，指标好坏不一，而且论文框图式（paper）的手工布局会被打乱、注释被甩离原位，所以复杂模型不要自动排布。完整数据和用法见 [references/layout-and-wiring.md](references/layout-and-wiring.md)。
 
 ![布局对比](assets/layout-compare.png)
 
